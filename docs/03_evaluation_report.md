@@ -35,3 +35,19 @@ Latency: keyword ≈ 0.07 ms/msg, ML ≈ 0.03 ms/msg (in-process, no network). C
 | bKash receipt | No known threat ✔ |
 | Prompt-injection + phishing link | High, injection ignored ✔ |
 Lesson: the LLM can over-flag awareness notices; the engine now refuses to show High when the classifier is clearly benign and no link/threat-intel evidence exists. Only 4 messages were tried; a proper LLM-inclusive evaluation on the full test set (≈365 calls) has not been run (cost/time).
+
+## Full engine (rules + ML + LLM, gpt-4o-mini) on the whole split — measured 2026-12-15
+Scripts: `ml/llm_eval.cjs` (SPLIT=val|test), `ml/llm_metrics.py`. Synthetic messages only; Web Risk not configured. ~7.2 s/scan average (LLM latency).
+
+| Run | Engine version | Recall | Precision | F1 | False-alarm rate |
+|---|---|---|---|---|---|
+| TEST (365) | v1: LLM-high cap only | 1.000 | 0.907 | 0.951 | **23.6%** (26 FP: 24 `legitimate_service`, 2 awareness) |
+| VAL (379) | v2: + cap when LLM=medium and ML clearly benign | 1.000 | 0.874 | 0.933 | **19.0%** (31 FP: 29 awareness, 2 txn) |
+| ML-only, same VAL | – | 0.852 | 0.939 | 0.893 | 7.4% |
+| ML-only, same TEST | – | 0.914 | 0.959 | 0.936 | 9.1% |
+
+**Reading it honestly**
+- The full engine **never missed a fraud message** (recall 100% on both splits; ML-only missed 9–15%) but raises **2–3× more false alarms** than ML-only. It is a recall-first design; on this synthetic data the LLM over-flags legitimate bank/awareness notices.
+- The v2 rule was written after seeing the TEST errors, so TEST is no longer a clean evaluation for v2; v2 was measured on VAL only (VAL also chose the ML model, so it is not a perfectly fresh set either). A truly clean number needs new, unseen data.
+- Many false alarms land in "suspicious"/"verify" rather than "high" (VAL: 31 suspicious, 47 verify, 0 high on legit; TEST v1: 2 high). A UI that treats "verify" as low-key reduces user harm, but the alert-rate above counts "suspicious".
+- No claim is made that the full hybrid beats ML-only on false alarms; it does on recall.

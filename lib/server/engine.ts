@@ -71,7 +71,10 @@ export async function analyzeMessage(text: string, type: InputType = "message"):
     // conflicting evidence: the trained classifier is clearly benign but the LLM says high. Neither may decide alone, and
     // the LLM never gets the final word -> cap below "high" unless link evidence or threat-intel independently supports it.
     const linkEvidence = urlInds.reduce((t, i) => t + i.weight, 0) >= 30;
-    if (ml && ml.score < 0.2 && llm.risk === "high" && !linkEvidence && intel.findings.length === 0) { score = Math.min(score, 45); conflict = true; }
+    if (ml && ml.score < 0.2 && !linkEvidence && intel.findings.length === 0) {
+      if (llm.risk === "high") { score = Math.min(score, 45); conflict = true; }       // never High against a clearly benign classifier
+      else if (llm.risk === "medium" && score >= 30) { score = Math.min(score, 29); conflict = true; } // medium LLM + benign ML => "needs verification", not an alert
+    }
   }
   const level = levelFrom(score, found.urls.length > 0, text.trim().length);
 
