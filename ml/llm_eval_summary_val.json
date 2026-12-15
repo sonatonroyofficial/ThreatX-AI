@@ -1,0 +1,54 @@
+{
+ "overall": {
+  "n": 379,
+  "precision": 0.874,
+  "recall": 1.0,
+  "f1": 0.933,
+  "fpr": 0.19,
+  "fp": 31,
+  "fn": 0
+ },
+ "by_language": {
+  "banglish": {
+   "n": 127,
+   "precision": 0.878,
+   "recall": 1.0,
+   "f1": 0.935,
+   "fpr": 0.182,
+   "fp": 10,
+   "fn": 0
+  },
+  "bn": {
+   "n": 125,
+   "precision": 0.857,
+   "recall": 1.0,
+   "f1": 0.923,
+   "fpr": 0.226,
+   "fp": 12,
+   "fn": 0
+  },
+  "en": {
+   "n": 127,
+   "precision": 0.889,
+   "recall": 1.0,
+   "f1": 0.941,
+   "fpr": 0.164,
+   "fp": 9,
+   "fn": 0
+  }
+ },
+ "risk_distribution_legit": {
+  "none": 85,
+  "verify": 47,
+  "suspicious": 31
+ },
+ "risk_distribution_fraud": {
+  "high": 216
+ },
+ "legit_flagged_by_category": {
+  "legitimate_awareness": 29,
+  "legitimate_txn": 2
+ },
+ "missed_fraud_by_category": {},
+ "avg_latency_ms": 7104
+}
