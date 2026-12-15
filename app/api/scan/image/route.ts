@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { analyzeMessage } from "@/lib/server/engine";
 import { readTextFromImage } from "@/lib/server/vision";
 import { logScan } from "@/lib/server/repo";
+import { attachCommunity } from "@/lib/server/numbers";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
   if (text.length < 4) return NextResponse.json({ error: "No readable text was found in this screenshot." }, { status: 422 });
 
   const result = await analyzeMessage(text, "image");
+  await attachCommunity(result, text);
   try { await logScan(result); } catch (e) { console.error("[db] scan log failed", (e as Error).message); }
   return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
 }

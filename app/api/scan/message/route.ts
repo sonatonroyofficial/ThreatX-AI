@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { analyzeMessage } from "@/lib/server/engine";
 import { logScan } from "@/lib/server/repo";
+import { attachCommunity } from "@/lib/server/numbers";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -22,6 +23,7 @@ export async function POST(req: Request) {
   if (text.length < 4) return NextResponse.json({ error: "Message is too short." }, { status: 400 });
   if (text.length > 5000) return NextResponse.json({ error: "Message is too long (max 5000 characters)." }, { status: 413 });
   const result = await analyzeMessage(text);
+  await attachCommunity(result, text);
   try { await logScan(result); } catch (e) { console.error("[db] scan log failed", (e as Error).message); }
   return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
 }

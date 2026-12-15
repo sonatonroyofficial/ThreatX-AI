@@ -7,7 +7,7 @@ export interface Indicator {
   evidence: string;
   match?: string;
   reason: Bi;
-  source: "rules" | "url-rules" | "ocr" | "ml";
+  source: "rules" | "url-rules" | "ocr" | "ml" | "community";
   weight: number;
 }
 
@@ -30,6 +30,7 @@ export interface ScanResult {
   explanation?: Bi;
   engine?: { llm: boolean; rules: boolean; threat_intel: boolean; ml?: boolean };
   ml?: { probability: number; version: string };
+  community?: { threshold: number; numbers: { number: string; reports: number; categories: Record<string, number>; reasons: string[]; last: string }[] };
 }
 
 export interface CommunityReport {

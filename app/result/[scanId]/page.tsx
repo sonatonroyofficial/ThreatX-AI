@@ -122,6 +122,29 @@ export default function ResultPage() {
                   </div>
                 )}
               </section>
+
+              {/* Community-reported numbers (only shown after enough independent reports) */}
+              {res.community && res.community.numbers.length > 0 && (
+                <motion.section variants={item} className="hairline rounded-[1.8rem] bg-amber/5 p-6">
+                  <h2 className="flex items-center gap-2 font-display text-2xl font-medium"><Flag size={20} className="text-amber" /> {lang === "bn" ? "কমিউনিটি রিপোর্ট" : "Community reports"}</h2>
+                  <p className="mt-1 text-sm text-ink-soft">{lang === "bn" ? "এগুলো সাধারণ মানুষের রিপোর্ট, যাচাই করা প্রমাণ নয়।" : "These come from other people and are not verified proof."}</p>
+                  <div className="mt-4 space-y-4">
+                    {res.community.numbers.map((n) => (
+                      <div key={n.number} className="rounded-2xl bg-white/80 p-4">
+                        <p className="flex flex-wrap items-center gap-2"><Phone size={15} className="text-amber" /><span className="font-mono text-sm font-semibold">{n.number}</span>
+                          <span className="rounded-full bg-amber/10 px-2.5 py-0.5 text-xs font-semibold text-amber">{lang === "bn" ? `${n.reports} জন রিপোর্ট করেছেন` : `Reported by ${n.reports} people`}</span></p>
+                        <p className="mt-2 flex flex-wrap gap-1.5 text-xs">{Object.entries(n.categories).map(([c, k]) => <span key={c} className="rounded-full bg-paper-2 px-2.5 py-1 font-medium text-ink-soft">{c} · {k}</span>)}</p>
+                        {n.reasons.length > 0 && (
+                          <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
+                            {n.reasons.map((r, i) => <li key={i} className="flex gap-2"><Quote size={13} className="mt-1 shrink-0 text-muted" /><span className="break-words">{r}</span></li>)}
+                          </ul>
+                        )}
+                        <p className="mt-2 text-xs text-muted">{lang === "bn" ? "সর্বশেষ রিপোর্ট" : "Last reported"}: {new Date(n.last).toLocaleDateString()}</p>
+                      </div>
+                    ))}
+                  </div>
+                </motion.section>
+              )}
             </div>
 
             <aside className="space-y-6 lg:sticky lg:top-28 lg:self-start">

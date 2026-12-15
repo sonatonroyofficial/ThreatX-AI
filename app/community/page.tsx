@@ -15,7 +15,9 @@ const SEED: CommunityReport[] = [
   { id: "r4", type: "phone", title: "Caller claiming to be customer support", indicator: "Asks for OTP over the phone", confidence: "medium", status: "approved", reports: 11, category: "Impersonation", updated: "1 week ago" },
   { id: "r5", type: "message", title: "“Double your money” investment group", indicator: "“guaranteed daily profit”", confidence: "low", status: "approved", reports: 6, category: "Investment", updated: "1 week ago" },
 ];
-const TRENDS = [["Phishing", 82], ["Job scam", 54], ["Impersonation", 47], ["Investment", 31], ["Fake seller", 26]] as const;
+const CATS = ["Phishing / OTP theft", "Fake prize or offer", "Impersonation", "Job or investment scam", "Harassment / threats", "Other"] as const;
+const THRESHOLD = 3;   // keep in sync with PHONE_ALERT_THRESHOLD on the server
+const TRENDS =[["Phishing", 82], ["Job scam", 54], ["Impersonation", 47], ["Investment", 31], ["Fake seller", 26]] as const;
 const conf = { high: "bg-clay/10 text-clay", medium: "bg-amber/10 text-amber", low: "bg-slate/10 text-slate" };
 const TypeIcon = { message: MessageSquareText, url: Link2, phone: Phone };
 
@@ -24,7 +26,10 @@ export default function CommunityPage() {
   const [q, setQ] = useState("");
   const [type, setType] = useState<"message" | "url" | "phone">("message");
   const [content, setContent] = useState("");
-  const [ok, setOk] = useState(false);
+  const [ok, setOk] = useState("");
+  const [number, setNumber] = useState("");
+  const [reason, setReason] = useState("");
+  const [category, setCategory] = useState<(typeof CATS)[number]>(CATS[0]);
   const [live, setLive] = useState<CommunityReport[] | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,14 +43,23 @@ export default function CommunityPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (content.trim().length < 4 || busy) return;
+    if (busy) return;
+    if (type === "phone" ? number.trim().length < 10 || reason.trim().length < 10 : content.trim().length < 4) { setErr(type === "phone" ? "Enter the number and say why you are reporting it." : "Please enter something to report."); return; }
     setBusy(true); setErr("");
     try {
-      const res = await fetch("/api/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type, content }) });
+      let device = localStorage.getItem("tx_device");
+      if (!device) { device = crypto.randomUUID(); localStorage.setItem("tx_device", device); }
+      const body = type === "phone" ? { type, number, reason, category, device } : { type, content };
+      const res = await fetch("/api/reports", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Failed");
       const r: CommunityReport = { ...d.report, updated: "just now" };
-      saveReport(r); setMine([r, ...mine.filter((m) => m.id !== r.id)]); setContent(""); setOk(true); setTimeout(() => setOk(false), 5000);
+      saveReport(r); setMine([r, ...mine.filter((m) => m.id !== r.id)]); setContent(""); setNumber(""); setReason("");
+      setOk(d.number
+        ? (d.number.visible ? `Recorded. ${d.number.reports} separate people have now reported this number, so it will appear when others check it.`
+          : `Recorded. ${d.number.reports} of ${d.number.threshold} separate reports so far. The number appears in other people's checks once ${d.number.threshold} different people report it.`)
+        : "Thank you. Stored as pending review — it stays private until approved.");
+      setTimeout(() => setOk(""), 9000);
     } catch (x) { setErr((x as Error).message); }
     setBusy(false);
   };
@@ -118,11 +132,25 @@ export default function CommunityPage() {
                   <button type="button" key={t} onClick={() => setType(t)} className={`rounded-full py-2 font-medium capitalize transition ${type === t ? "bg-paper text-pine" : "text-paper/75 hover:text-paper"}`}>{t === "url" ? "Link" : t}</button>
                 ))}
               </div>
-              <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} placeholder={type === "url" ? "Paste the suspicious link" : type === "phone" ? "Phone number and what happened" : "Paste the suspicious message"} aria-label="Report content"
-                className="mt-3 w-full resize-none rounded-2xl border border-white/15 bg-white/10 p-3.5 text-[15px] text-paper outline-none placeholder:text-paper/50 focus:border-sage focus:bg-white/15" />
+              {type === "phone" ? (
+                <div className="mt-3 space-y-2.5">
+                  <input value={number} onChange={(e) => setNumber(e.target.value)} inputMode="tel" maxLength={18} placeholder="Phone number, e.g. 01XXXXXXXXX" aria-label="Phone number"
+                    className="w-full rounded-2xl border border-white/15 bg-white/10 p-3.5 text-[15px] text-paper outline-none placeholder:text-paper/50 focus:border-sage focus:bg-white/15" />
+                  <select value={category} onChange={(e) => setCategory(e.target.value as typeof CATS[number])} aria-label="Reason category"
+                    className="w-full rounded-2xl border border-white/15 bg-pine-2 p-3.5 text-[15px] text-paper outline-none focus:border-sage">
+                    {CATS.map((c) => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={300} placeholder="Why are you reporting this number? What did they say or ask for?" aria-label="Reason for report"
+                    className="w-full resize-none rounded-2xl border border-white/15 bg-white/10 p-3.5 text-[15px] text-paper outline-none placeholder:text-paper/50 focus:border-sage focus:bg-white/15" />
+                  <p className="text-[12.5px] leading-snug text-paper/70">To stop pranks, a number is shown to other people only after {THRESHOLD} different people report it. Repeat reports from the same person do not count.</p>
+                </div>
+              ) : (
+                <textarea value={content} onChange={(e) => setContent(e.target.value)} rows={4} placeholder={type === "url" ? "Paste the suspicious link" : "Paste the suspicious message"} aria-label="Report content"
+                  className="mt-3 w-full resize-none rounded-2xl border border-white/15 bg-white/10 p-3.5 text-[15px] text-paper outline-none placeholder:text-paper/50 focus:border-sage focus:bg-white/15" />
+              )}
               <button className="group mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-paper px-5 py-3.5 text-sm font-semibold text-pine transition hover:scale-[1.02]"><Send size={15} /> {busy ? "Submitting…" : "Submit for review"}</button>
               {err && <p className="mt-3 text-sm text-amber" role="alert">{err}</p>}
-              <AnimatePresence>{ok && <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex items-center gap-2 text-sm text-sage"><CheckCircle2 size={16} /> Thank you. Stored as pending review — it stays private until approved.</motion.p>}</AnimatePresence>
+              <AnimatePresence>{ok && <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-3 flex items-center gap-2 text-sm text-sage"><CheckCircle2 size={16} className="shrink-0" /> {ok}</motion.p>}</AnimatePresence>
             </form>
           </Reveal>
         </aside>

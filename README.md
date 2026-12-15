@@ -25,3 +25,9 @@ Docs: `docs/01…06*.md`, research corpus in `docs/research/`.
 - Training/test data is an **author-written synthetic seed** (1,529 rows); reported metrics are prototype benchmarks, **not real-world accuracy**.
 - Research corpus: 50 real records (Crossref/arXiv), abstract-level extraction only; only 12 mention Bangladesh/Bangla.
 - Not done: transformer fine-tuning (BanglaBERT/XLM-R), real Bangla/Banglish SMS data, Google Web Risk (key not configured), temporal test set.
+
+## Community number reports
+People can report a phone number with a category and a reason (Community → Report → Phone). Stored in MongoDB `number_reports` (number as a one-way hash, masked display form, PII-masked reason).
+- **Anti-prank rule:** a number appears in other people's checks only after **3 independent reporters** (`PHONE_ALERT_THRESHOLD`, default 3). The same network or the same device can report a given number once, and at most 10 numbers per day.
+- When the threshold is met, scanning any text/screenshot containing that number shows a "Community reports" card and raises the result to at least "verify" (5+ reports: "suspicious"). It is always worded as an unverified community signal, never as proof.
+- Limit: reporter identity is a salted hash of IP + a browser-stored id, not an account, so a determined person with many devices/networks could still inflate counts. Moderators can mark a report `rejected` in the database to remove it from counts.

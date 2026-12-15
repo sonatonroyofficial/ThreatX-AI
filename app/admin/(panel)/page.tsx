@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { LayoutDashboard, ListChecks, Activity, LogOut, Bell, Search, ScanSearch, ShieldAlert, Flag, Users, TrendingUp, TrendingDown,
-  Check, X, MessageCircleQuestion, Cpu, ScanText, Radar, Database, Menu, Info, Globe, BookOpen } from "lucide-react";
+  Check, X, MessageCircleQuestion, Cpu, ScanText, Radar, Database, Menu, Info, Globe, BookOpen, Phone, RotateCcw } from "lucide-react";
 import Logo from "@/components/Logo";
 
-type View = "overview" | "moderation" | "intel" | "system";
+type View = "overview" | "moderation" | "numbers" | "intel" | "system";
 const NAV = [
   { id: "overview" as const, label: "Overview", Icon: LayoutDashboard },
   { id: "moderation" as const, label: "Moderation", Icon: ListChecks },
+  { id: "numbers" as const, label: "Numbers", Icon: Phone },
   { id: "intel" as const, label: "Intelligence", Icon: Radar },
   { id: "system" as const, label: "System", Icon: Activity },
 ];
@@ -171,6 +172,56 @@ function Moderation() {
   );
 }
 
+type NumEntry = { id: string; category: string; reason: string; status: "active" | "rejected"; at: string };
+type NumGroup = { phone: string; number: string; active: number; rejected: number; visible: boolean; threshold: number; last: string; entries: NumEntry[] };
+function Numbers() {
+  const [items, setItems] = useState<NumGroup[] | null>(null);
+  const [err, setErr] = useState(false);
+  const load = () => fetch("/api/admin/numbers").then((r) => r.json()).then((d) => { setErr(!!d.unavailable); setItems(d.items ?? []); }).catch(() => { setErr(true); setItems([]); });
+  useEffect(() => { load(); }, []);
+  const patch = async (body: { id?: string; phone?: string; status: "active" | "rejected" }) => {
+    const r = await fetch("/api/admin/numbers", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (r.ok) load();
+  };
+  return (
+    <div>
+      <p className="mb-5 flex items-start gap-2 rounded-2xl bg-sand/50 p-4 text-sm text-ink-soft"><Info size={17} className="mt-0.5 shrink-0" /> A number is shown to the public only while it has enough independent active reports. Reject a prank or abusive report, or remove a whole number, and it stops counting immediately. Rejected reports are kept here so you can restore them.</p>
+      {items === null && <p className="py-16 text-center text-muted">Loading numbers…</p>}
+      {err && <Card><h3 className="font-display text-xl">Database unavailable</h3><p className="mt-2 text-ink-soft">Could not read number reports from MongoDB.</p></Card>}
+      {items && !err && items.length === 0 && <Card><h3 className="font-display text-xl">No number reports yet</h3><p className="mt-2 text-ink-soft">Reports made from Community → Report → Phone appear here.</p></Card>}
+      <ul className="space-y-4">
+        {items?.map((g) => (
+          <li key={g.phone} className="rounded-3xl border border-line bg-white p-5 shadow-soft">
+            <div className="flex flex-wrap items-center gap-2">
+              <Phone size={16} className="text-pine" /><span className="font-mono text-base font-semibold">{g.number}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${g.visible ? "bg-clay/10 text-clay" : "bg-paper-2 text-muted"}`}>{g.visible ? "Visible to public" : `Hidden · needs ${g.threshold}`}</span>
+              <span className="rounded-full bg-amber/10 px-2.5 py-0.5 text-xs font-medium text-amber">{g.active} active</span>
+              {g.rejected > 0 && <span className="rounded-full bg-paper-2 px-2.5 py-0.5 text-xs font-medium text-muted">{g.rejected} rejected</span>}
+              <span className="ml-auto flex gap-2">
+                {g.active > 0 && <button onClick={() => patch({ phone: g.phone, status: "rejected" })} className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-xs font-semibold text-ink-soft transition hover:border-clay hover:text-clay"><X size={14} /> Remove number</button>}
+                {g.rejected > 0 && <button onClick={() => patch({ phone: g.phone, status: "active" })} className="inline-flex items-center gap-1.5 rounded-full bg-mist px-3.5 py-2 text-xs font-semibold text-pine transition hover:bg-sage/40"><RotateCcw size={14} /> Restore all</button>}
+              </span>
+            </div>
+            <ul className="mt-3 divide-y divide-line">
+              {g.entries.map((e) => (
+                <li key={e.id} className={`flex flex-col gap-2 py-3 sm:flex-row sm:items-center ${e.status === "rejected" ? "opacity-60" : ""}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex flex-wrap items-center gap-2 text-xs text-muted"><span className="rounded-full bg-paper-2 px-2.5 py-0.5 font-medium text-ink-soft">{e.category}</span>{new Date(e.at).toLocaleString()}{e.status === "rejected" && <span className="font-semibold text-clay">Rejected</span>}</p>
+                    <p className="mt-1 break-words text-sm text-ink-soft">{e.reason || <i>No reason given</i>}</p>
+                  </div>
+                  {e.status === "active"
+                    ? <button onClick={() => patch({ id: e.id, status: "rejected" })} className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-xs font-semibold text-ink-soft transition hover:border-clay hover:text-clay"><X size={14} /> Reject</button>
+                    : <button onClick={() => patch({ id: e.id, status: "active" })} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-mist px-3.5 py-2 text-xs font-semibold text-pine transition hover:bg-sage/40"><RotateCcw size={14} /> Restore</button>}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 type Camp = { campaign: string; reports: number; variants: number; last_seen: string; sample: string; domains: string[] };
 function Intel() {
   const [camps, setCamps] = useState<Camp[] | null>(null);
@@ -253,7 +304,7 @@ export default function AdminPanel() {
         <Link href="/admin/docs" className="relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-paper/70 transition hover:text-paper"><BookOpen size={18} /> Docs &amp; pitch</Link>
       </nav>
       <div className="mt-auto space-y-3">
-        <div className="rounded-2xl bg-white/10 p-4 text-xs leading-relaxed text-paper/70"><Globe size={15} className="mb-2 text-sage" />Overview, Moderation and Intelligence use live MongoDB data. System tiles are placeholders.</div>
+        <div className="rounded-2xl bg-white/10 p-4 text-xs leading-relaxed text-paper/70"><Globe size={15} className="mb-2 text-sage" />Overview, Moderation, Numbers and Intelligence use live MongoDB data. System tiles are placeholders.</div>
         <button onClick={logout} className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-paper/80 transition hover:bg-white/10 hover:text-paper"><LogOut size={18} /> Sign out</button>
       </div>
     </div>
@@ -279,7 +330,7 @@ export default function AdminPanel() {
         <main className="px-5 py-7 sm:px-8">
           <AnimatePresence mode="wait">
             <motion.div key={view} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}>
-              {view === "overview" && <Overview />}{view === "moderation" && <Moderation />}{view === "intel" && <Intel />}{view === "system" && <System />}
+              {view === "overview" && <Overview />}{view === "moderation" && <Moderation />}{view === "numbers" && <Numbers />}{view === "intel" && <Intel />}{view === "system" && <System />}
             </motion.div>
           </AnimatePresence>
         </main>
