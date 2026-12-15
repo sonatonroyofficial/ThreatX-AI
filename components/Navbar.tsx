@@ -15,17 +15,18 @@ export default function Navbar() {
   const links = [
     { href: "/scanner", label: t("nav.scanner") },
     { href: "/community", label: t("nav.community") },
+    { href: "/community#report", label: t("nav.report") },
     { href: "/dashboard", label: t("nav.dashboard") },
     { href: "/about", label: t("nav.about") },
   ];
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-6 sm:pt-4">
       <motion.nav initial={{ y: -40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        className="glass mx-auto flex max-w-6xl items-center justify-between rounded-full py-2.5 pl-5 pr-2.5 shadow-soft">
+        className={`mx-auto flex max-w-6xl items-center justify-between rounded-full py-2.5 pl-5 pr-2.5 shadow-soft ${open ? "border border-line bg-paper" : "glass"}`}>
         <Link href="/" aria-label="ThreatX AI home"><Logo /></Link>
         <ul className="hidden items-center gap-1 md:flex">
           {links.map((l) => {
-            const active = path.startsWith(l.href);
+            const active = !l.href.includes("#") && path.startsWith(l.href);
             return (
               <li key={l.href} className="relative">
                 <Link href={l.href} className={`relative z-10 block rounded-full px-4 py-2 text-sm font-medium transition-colors ${active ? "text-pine" : "text-ink-soft hover:text-ink"}`}>{l.label}</Link>
@@ -50,7 +51,7 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0, y: -10, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: 0.97 }}
-            className="glass mx-auto mt-2 max-w-6xl rounded-3xl p-3 shadow-lift md:hidden">
+            className="mx-auto mt-2 max-w-6xl rounded-3xl border border-line bg-paper p-3 shadow-lift md:hidden">
             {links.map((l) => (
               <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="block rounded-2xl px-4 py-3 text-base font-medium text-ink hover:bg-mist">{l.label}</Link>
             ))}

@@ -6,6 +6,7 @@ export type Lang = "en" | "bn";
 const dict = {
   "nav.scanner": { en: "Scanner", bn: "স্ক্যানার" },
   "nav.community": { en: "Community", bn: "কমিউনিটি" },
+  "nav.report": { en: "Report", bn: "রিপোর্ট" },
   "nav.dashboard": { en: "My Shield", bn: "আমার সুরক্ষা" },
   "nav.about": { en: "How it works", bn: "কীভাবে কাজ করে" },
   "nav.cta": { en: "Check something", bn: "যাচাই করুন" },
