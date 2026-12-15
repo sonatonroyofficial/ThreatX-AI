@@ -253,7 +253,7 @@ export default function AdminPanel() {
         <Link href="/admin/docs" className="relative flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-paper/70 transition hover:text-paper"><BookOpen size={18} /> Docs &amp; pitch</Link>
       </nav>
       <div className="mt-auto space-y-3">
-        <div className="rounded-2xl bg-white/10 p-4 text-xs leading-relaxed text-paper/70"><Globe size={15} className="mb-2 text-sage" />Overview and Moderation use live MongoDB data. System tiles are placeholders.</div>
+        <div className="rounded-2xl bg-white/10 p-4 text-xs leading-relaxed text-paper/70"><Globe size={15} className="mb-2 text-sage" />Overview, Moderation and Intelligence use live MongoDB data. System tiles are placeholders.</div>
         <button onClick={logout} className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-paper/80 transition hover:bg-white/10 hover:text-paper"><LogOut size={18} /> Sign out</button>
       </div>
     </div>
