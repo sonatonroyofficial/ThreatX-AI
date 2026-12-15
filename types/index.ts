@@ -7,7 +7,7 @@ export interface Indicator {
   evidence: string;
   match?: string;
   reason: Bi;
-  source: "rules" | "url-rules" | "ocr";
+  source: "rules" | "url-rules" | "ocr" | "ml";
   weight: number;
 }
 
@@ -28,7 +28,8 @@ export interface ScanResult {
   scam_type?: Bi;
   extracted_text?: string;
   explanation?: Bi;
-  engine?: { llm: boolean; rules: boolean; threat_intel: boolean };
+  engine?: { llm: boolean; rules: boolean; threat_intel: boolean; ml?: boolean };
+  ml?: { probability: number; version: string };
 }
 
 export interface CommunityReport {

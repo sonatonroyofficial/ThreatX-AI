@@ -7,10 +7,11 @@ import { LayoutDashboard, ListChecks, Activity, LogOut, Bell, Search, ScanSearch
   Check, X, MessageCircleQuestion, Cpu, ScanText, Radar, Database, Menu, Info, Globe, BookOpen } from "lucide-react";
 import Logo from "@/components/Logo";
 
-type View = "overview" | "moderation" | "system";
+type View = "overview" | "moderation" | "intel" | "system";
 const NAV = [
   { id: "overview" as const, label: "Overview", Icon: LayoutDashboard },
   { id: "moderation" as const, label: "Moderation", Icon: ListChecks },
+  { id: "intel" as const, label: "Intelligence", Icon: Radar },
   { id: "system" as const, label: "System", Icon: Activity },
 ];
 
@@ -112,7 +113,8 @@ function Overview() {
 }
 
 type Status = "pending" | "approved" | "rejected" | "more-info";
-type Item = { id: string; title: string; indicator: string; content: string; reports: number; type: string; status: Status };
+type Item = { id: string; title: string; indicator: string; content: string; reports: number; type: string; status: Status; label?: string | null };
+const CATS = ["otp_pin_harvesting", "phishing", "financial_scam", "impersonation", "job_scam", "investment_scam", "ecommerce_scam", "suspicious_other", "legitimate"];
 function Moderation() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [err, setErr] = useState(false);
@@ -122,6 +124,12 @@ function Moderation() {
     const prev = items; setItems((l) => l?.map((i) => (i.id === id ? { ...i, status } : i)) ?? null);
     const r = await fetch("/api/admin/reports", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status }) });
     if (!r.ok) setItems(prev);
+  };
+  const [pick, setPick] = useState<Record<string, { c: string; l: string }>>({});
+  const saveLabel = async (id: string) => {
+    const v = pick[id]; if (!v?.c || !v?.l) return;
+    const r = await fetch("/api/admin/reports", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, label: v.c, language: v.l }) });
+    if (r.ok) setItems((l) => l?.map((i) => (i.id === id ? { ...i, label: v.c } : i)) ?? null);
   };
   const label = { approved: "Approved", rejected: "Rejected", "more-info": "More info requested", pending: "" };
   const tone = { approved: "bg-moss/10 text-moss", rejected: "bg-clay/10 text-clay", "more-info": "bg-slate/10 text-slate", pending: "" };
@@ -148,12 +156,55 @@ function Moderation() {
                 </div>
               ) : (
                 <div className="flex items-center gap-3"><motion.span initial={{ scale: 0.8 }} animate={{ scale: 1 }} className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${tone[it.status]}`}>{label[it.status]}</motion.span>
-                  <button onClick={() => set(it.id, "pending")} className="text-sm text-muted underline-offset-4 hover:underline">Undo</button></div>
+                  <button onClick={() => set(it.id, "pending")} className="text-sm text-muted underline-offset-4 hover:underline">Undo</button>
+                  {it.status === "approved" && (it.label ? <span className="rounded-full bg-mist px-3 py-1 text-xs font-semibold text-pine">Trusted label: {it.label}</span> : (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <select aria-label="Category" value={pick[it.id]?.c ?? ""} onChange={(e) => setPick((p) => ({ ...p, [it.id]: { c: e.target.value, l: p[it.id]?.l ?? "" } }))} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs"><option value="">Category…</option>{CATS.map((c) => <option key={c}>{c}</option>)}</select>
+                      <select aria-label="Language" value={pick[it.id]?.l ?? ""} onChange={(e) => setPick((p) => ({ ...p, [it.id]: { c: p[it.id]?.c ?? "", l: e.target.value } }))} className="rounded-full border border-line bg-white px-3 py-1.5 text-xs"><option value="">Language…</option><option value="en">English</option><option value="bn">Bangla</option><option value="banglish">Banglish</option></select>
+                      <button onClick={() => saveLabel(it.id)} className="rounded-full bg-pine px-3 py-1.5 text-xs font-semibold text-paper">Save label</button></span>))}</div>
               )}
             </motion.li>
           ))}
         </AnimatePresence>
       </ul>
+    </div>
+  );
+}
+
+type Camp = { campaign: string; reports: number; variants: number; last_seen: string; sample: string; domains: string[] };
+function Intel() {
+  const [camps, setCamps] = useState<Camp[] | null>(null);
+  const [m, setM] = useState<any>(null);
+  const [cand, setCand] = useState<number | null>(null);
+  useEffect(() => {
+    fetch("/api/admin/campaigns").then((r) => r.json()).then((d) => setCamps(d.items ?? [])).catch(() => setCamps([]));
+    fetch("/api/admin/models").then((r) => r.json()).then(setM).catch(() => setM(null));
+    fetch("/api/admin/dataset").then((r) => r.json()).then((d) => setCand(d.count ?? 0)).catch(() => setCand(0));
+  }, []);
+  const pct = (x?: number) => (x == null ? "–" : (x * 100).toFixed(1) + "%");
+  return (
+    <div className="space-y-5">
+      <Card>
+        <h3 className="font-display text-xl font-medium">Model versions &amp; comparison</h3>
+        {m?.production && <p className="mt-2 text-sm text-ink-soft">Production: <b>{m.production.version}</b> · {m.production.kind} · {m.production.features.toLocaleString()} features · trained on {m.production.trained_on}</p>}
+        <p className="mt-1 text-xs text-muted">{m?.dataset?.version} · {m?.dataset?.rows} rows · {m?.dataset?.note}</p>
+        <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-muted"><tr><th className="py-2">Version</th><th>F1</th><th>Precision</th><th>Recall</th><th>False-alarm rate</th></tr></thead>
+          <tbody>{(m?.comparison ?? []).map((r: any) => <tr key={r.name} className="border-t border-line"><td className="py-2 font-medium">{r.name}</td><td>{pct(r.f1)}</td><td>{pct(r.precision)}</td><td>{pct(r.recall)}</td><td>{pct(r.fpr)}</td></tr>)}</tbody></table></div>
+        <p className="mt-3 text-xs text-muted">Measured on a held-out, campaign-disjoint synthetic test set — not real-world accuracy.</p>
+        <h4 className="mt-5 text-sm font-semibold">Training history (controlled retraining, rollback = point production at an older version)</h4>
+        <ul className="mt-2 space-y-1 text-sm text-ink-soft">
+          <li>v1 · seed model {m?.registry?.production === "v1" ? "· PRODUCTION" : ""}</li>
+          {Object.entries(m?.registry?.versions ?? {}).map(([k, v]: any) => <li key={k}>{k} · F1 {pct(v.metrics?.f1)} · FPR {pct(v.metrics?.fpr)} · gate {v.gate_passed ? "passed" : "failed"} {m.registry.production === k ? "· PRODUCTION" : ""}</li>)}
+        </ul>
+        <p className="mt-3 text-sm text-ink-soft">Verified training candidates waiting: <b>{cand ?? "…"}</b> (approved + labelled + PII-masked). Retrain: <code>python ml/retrain.py --candidates candidates.json</code>.</p>
+      </Card>
+      <Card delay={0.1}>
+        <h3 className="font-display text-xl font-medium">Scam campaigns</h3>
+        <p className="mt-1 text-xs text-muted">Grouped by shared domain, phone hash or message template. Similarity evidence only — not an accusation.</p>
+        {camps === null && <p className="py-6 text-muted">Loading…</p>}
+        {camps && camps.length === 0 && <p className="py-6 text-muted">No campaigns yet. They appear as reports arrive.</p>}
+        <ul className="mt-3 divide-y divide-line">{camps?.map((c) => <li key={c.campaign} className="py-3"><div className="flex items-center gap-2 text-sm"><span className="font-mono text-xs text-muted">{c.campaign}</span><span className="rounded-full bg-amber/10 px-2.5 py-0.5 text-xs font-medium text-amber">{c.reports} reports · {c.variants} variants</span></div><p className="mt-1 break-words text-sm text-ink-soft">{c.sample}</p>{c.domains.length > 0 && <p className="mt-1 text-xs text-muted">Domains: {c.domains.join(", ")}</p>}</li>)}</ul>
+      </Card>
     </div>
   );
 }
@@ -228,7 +279,7 @@ export default function AdminPanel() {
         <main className="px-5 py-7 sm:px-8">
           <AnimatePresence mode="wait">
             <motion.div key={view} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.3 }}>
-              {view === "overview" && <Overview />}{view === "moderation" && <Moderation />}{view === "system" && <System />}
+              {view === "overview" && <Overview />}{view === "moderation" && <Moderation />}{view === "intel" && <Intel />}{view === "system" && <System />}
             </motion.div>
           </AnimatePresence>
         </main>

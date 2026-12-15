@@ -68,7 +68,7 @@ export default function ResultPage() {
                     {res.input_type === "url" ? <Link2 size={13} /> : res.input_type === "image" ? <ImageIcon size={13} /> : <ScanText size={13} />} {typeLabel}
                   </span>
                   <span className="rounded-full bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-soft">{{ en: "English", bn: "বাংলা", banglish: "Banglish" }[res.language]}</span>
-                  {res.engine && <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-soft"><Cpu size={13} />{[res.engine.rules && "Rules", res.engine.llm && "AI context", res.engine.threat_intel && "Threat intel"].filter(Boolean).join(" + ")}</span>}
+                  {res.engine && <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 px-3 py-1.5 text-xs font-medium text-ink-soft"><Cpu size={13} />{[res.engine.rules && "Rules", res.engine.ml && "ML model", res.engine.llm && "AI context", res.engine.threat_intel && "Threat intel"].filter(Boolean).join(" + ")}</span>}
                 </div>
                 <h1 className="mt-4 text-balance font-display text-3xl font-medium leading-tight tracking-tight sm:text-[2.6rem]">{t(`risk.guide.${res.risk_level}` as "risk.guide.high")}</h1>
                 {res.scam_type && <p className="mt-3 text-sm font-semibold uppercase tracking-wider text-muted">{lang === "bn" ? "শনাক্ত ধরন" : "Detected type"}: <span className={s.text}>{bi(res.scam_type)}</span></p>}

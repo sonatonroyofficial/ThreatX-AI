@@ -1,0 +1,47 @@
+[
+ {
+  "id": "otp",
+  "weight": 38,
+  "source": "(otp|\\bpin\\b|password|passcode|পিন|ওটিপি|পাসওয়ার্ড|code\\s*(share|send|dao|din))"
+ },
+ {
+  "id": "urgency",
+  "weight": 24,
+  "source": "(immediately|right now|within\\s+\\d+\\s*(hours?|minutes?)|today|urgent|asap|expire|\\bnow\\b|এখনই|এক্ষুনি|আজকেই|জরুরি|ekhoni|ekhuni|ajkei|joruri|turant)"
+ },
+ {
+  "id": "suspend",
+  "weight": 26,
+  "source": "(suspend|blocked?|deactivat|locked|terminate|disable|বন্ধ\\s*হয়ে|ব্লক|bondho|block\\s*hoye|bond\\s*hoye)"
+ },
+ {
+  "id": "verify",
+  "weight": 20,
+  "source": "(verify|confirm your|update your (account|details|kyc)|kyc|যাচাই|ভেরিফাই|verify\\s*korun|update\\s*korun)"
+ },
+ {
+  "id": "prize",
+  "weight": 30,
+  "source": "(you (have )?won|winner|congratulations|lottery|prize|cashback|reward|gift\\s*card|বিজয়ী|অভিনন্দন|লটারি|পুরস্কার|জিতেছেন|jitechen|puroskar)"
+ },
+ {
+  "id": "fee",
+  "weight": 30,
+  "source": "(registration fee|processing fee|advance (payment|fee)|send (money|tk|taka)|pay (a )?fee|customs fee|অগ্রিম|রেজিস্ট্রেশন ফি|টাকা\\s*(পাঠান|দিন)|taka\\s*(pathan|din)|advance\\s*(den|pay))"
+ },
+ {
+  "id": "mfs",
+  "weight": 14,
+  "source": "(bkash|nagad|rocket|upay|bank|mobile banking|বিকাশ|নগদ|রকেট|ব্যাংক)"
+ },
+ {
+  "id": "invest",
+  "weight": 30,
+  "source": "(guaranteed (profit|return)|double your|\\d{2,3}%\\s*(profit|return|daily)|risk[- ]free|দ্বিগুণ|নিশ্চিত\\s*লাভ|দৈনিক\\s*লাভ|dwigun|nishchit\\s*labh)"
+ },
+ {
+  "id": "secret",
+  "weight": 12,
+  "source": "(don'?t tell|keep (this )?(secret|confidential)|do not share this with|কাউকে\\s*বলবেন\\s*না|গোপন\\s*রাখুন|kauke\\s*bolben\\s*na)"
+ }
+]

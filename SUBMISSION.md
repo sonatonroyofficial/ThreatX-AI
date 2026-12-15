@@ -246,3 +246,7 @@ Approximately **100% of the UI code was AI-generated** with Claude Code from a w
 ## 20. Roadmap
 
 FastAPI analysis service · PostgreSQL · real OCR (Tesseract) for screenshots · licensed threat-intel · labelled Bangla/Banglish dataset + ML baseline · community moderation backend · browser extension · business dashboard & API.
+
+---
+## Final polish update (branch `feat/final-polish-ml`)
+Added a measured ML layer and evidence base. On a campaign-held-out **synthetic** test set the old keyword detector scored F1 0.77 / false-alarm rate 28%; the ML-led engine scored F1 0.94–0.98 / 9%. These are prototype numbers, not real-world accuracy. See `docs/03_evaluation_report.md`, `docs/research/`, and README "Honest status".
